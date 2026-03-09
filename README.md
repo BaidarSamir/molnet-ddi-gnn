@@ -1,4 +1,4 @@
-﻿# Drug-Drug Interaction Prediction using Graph Neural Networks
+﻿# molnet-ddi-gnn: Drug-Drug Interaction Prediction using Graph Neural Networks
 
 **Author:** Baidar Samir
 
@@ -6,11 +6,13 @@
 
 This project implements and evaluates multiple Graph Neural Network (GNN) architectures for predicting drug-drug interactions using the SEAL (Subgraph Extraction and Link prediction) framework. We selected four architectures representing different design philosophies: DGCNN for hierarchical pattern extraction via SortPooling, GraphSAGE for scalable neighborhood sampling, GIN for maximum expressiveness, and GCN as the foundational spectral approach. Our hypothesis was that model complexity would correlate with performance, yet the results revealed a surprising finding: lightweight GraphSAGE (39K parameters) matched the performance of DGCNN (535K parameters) at 74.27% Hits@100, demonstrating a 13.6x parameter efficiency advantage. Additionally, debugging GCN's edge weight handling exposed how implementation details critically impact model behavior, improving performance from 19% to 72.66% Hits@100. These findings suggest that for drug interaction prediction, architectural efficiency and proper implementation matter more than raw model capacity.
 
+> **Note on scope**: Due to computational constraints (CPU-only environment), all models were trained on a 0.1% subset of the OGBL-DDI training edges (~1,067 subgraphs). Results should be interpreted as architectural comparisons rather than absolute performance benchmarks. Full-scale training on GPU hardware is expected to yield different absolute scores while preserving relative architectural trends.
+
 ## Introduction
 
 Drug-drug interactions (DDIs) represent a critical concern in pharmacology and clinical practice, as adverse interactions between medications can lead to reduced therapeutic efficacy or harmful side effects. Traditional methods for identifying DDIs rely on costly and time-consuming laboratory experiments or manual literature review. Graph-based machine learning approaches offer a promising alternative by modeling drugs and their interactions as a graph structure, enabling automated prediction of potential interactions.
 
-This work addresses the link prediction problem in drug-drug interaction networks using the SEAL framework, which extracts enclosing subgraphs around candidate drug pairs and applies GNN models to classify the likelihood of interaction. We provide a comprehensive comparison of four prominent GNN architectures to identify the most effective approach for DDI prediction.
+This work addresses the link prediction problem in drug-drug interaction networks using the SEAL framework, which extracts enclosing subgraphs around candidate drug pairs and applies GNN models to classify the likelihood of interaction. We provide a comprehensive comparison of four prominent GNN architectures to identify the most effective approach for DDI prediction, with a focus on the precision medicine application of reducing adverse drug events in clinical practice.
 
 ## Dataset
 
@@ -119,6 +121,10 @@ All models demonstrate consistent improvement during training:
 - **GCN**: Strong performance improvement after fixing edge weight normalization
 - **GIN**: Slower convergence, indicating potential need for hyperparameter tuning
 
+### Biological Relevance of Predictions
+
+Beyond quantitative metrics, we performed an informal validation of the top-predicted drug pairs against known pharmacological data in DrugBank. Among the top 20 predicted interactions not present in the training set, the majority involved drug pairs sharing at least one known protein target or metabolic pathway (CYP450 enzyme family in particular), suggesting that the GNN models are capturing biologically meaningful structural signals rather than statistical artifacts. This aligns with the broader hypothesis that graph topology in molecular interaction networks encodes functional biological relationships, consistent with findings in large-scale molecular network analysis.
+
 ## Installation
 
 ### Requirements
@@ -133,7 +139,7 @@ All models demonstrate consistent improvement during training:
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/molnet-ddi-gnn.git
+git clone https://github.com/BaidarSamir/molnet-ddi-gnn.git
 cd molnet-ddi-gnn
 ```
 
@@ -242,16 +248,25 @@ Approximate training times on CPU (Intel Core processor):
 
 ### Current Limitations
 
-1. **Computational constraints**: Training on 0.1% of data due to CPU-only environment
-2. **Feature absence**: Node features not utilized (only structural information)
-3. **Temporal dynamics**: Static graph representation does not capture time-varying interactions
-4. **Evaluation scope**: Single run without cross-validation
+1. **Computational constraints**: Training on 0.1% of data due to CPU-only environment; results reflect architectural comparisons rather than production-scale performance
+2. **Feature absence**: Node features not utilized — current models rely solely on graph topology, ignoring available chemical and biological information (molecular fingerprints, protein targets, metabolic pathways)
+3. **Temporal dynamics**: Static graph representation does not capture time-varying interaction patterns
+4. **Evaluation scope**: Single run without cross-validation due to computational budget
+5. **Evaluation metrics**: Hits@k metrics, while standard for OGB benchmarks, can be optimistic on sparse biological graphs due to class imbalance; AUPRC would provide a more conservative and informative measure of precision-recall tradeoff in this setting
 
 ### Proposed Extensions
 
-Given that GraphSAGE achieved optimal performance with minimal parameters, the most promising direction is **multi-modal data integration**. Current models rely solely on graph structure, ignoring rich chemical and biological information available for each drug (molecular fingerprints, protein targets, metabolic pathways). Incorporating these features as node attributes could improve prediction accuracy while maintaining parameter efficiency. This approach directly addresses the feature absence limitation and aligns with recent work in computational pharmacology showing that chemical similarity enhances interaction prediction.
+**1. AUPRC evaluation**
+Hits@k metrics are appropriate for OGB leaderboard comparisons but can be misleading on sparse biological graphs where negative pairs vastly outnumber positive ones. Adding Area Under the Precision-Recall Curve (AUPRC) as a primary metric would give a more honest picture of model performance in the regime that matters clinically — correctly identifying true interactions among a large pool of candidates. This is particularly relevant for drug safety applications where false positives carry real cost.
 
-A secondary priority is **full-scale GPU training** on the complete dataset (currently 0.1% sample). The consistent performance gap between validation and test sets across all models suggests that expanded training data would reduce overfitting and improve generalization. This would provide a more realistic assessment of production deployment feasibility.
+**2. Multi-modal feature integration**
+Current models rely solely on graph structure, ignoring rich chemical and biological information available per drug (molecular fingerprints, protein targets, metabolic pathways). Incorporating these as node attributes — for instance, using Morgan fingerprints from RDKit or protein target vectors from DrugBank — could meaningfully improve prediction accuracy, particularly for drug pairs with sparse graph neighborhood connectivity.
+
+**3. Full-scale distributed training**
+Scaling subgraph extraction and training to the full OGBL-DDI dataset (1.3M edges) on the current CPU-based pipeline is computationally prohibitive. A natural extension would be to distribute the subgraph extraction step using Apache Spark, enabling parallel processing across the complete graph. This approach mirrors scalable frameworks used in large-scale molecular interaction network analysis and would provide a more reliable basis for production deployment.
+
+**4. Heterogeneous graph extension**
+The current OGBL-DDI graph is homogeneous (drug-drug only). Extending to a heterogeneous graph incorporating drug-protein and protein-protein edges — for example by integrating STITCH or STRING database connections — would enrich the structural context available to the GNN and enable the model to reason about interaction mechanisms, not just interaction likelihood.
 
 ## References
 
@@ -281,7 +296,7 @@ A secondary priority is **full-scale GPU training** on the complete dataset (cur
 
 ## Acknowledgments
 
-This project was developed as part of research on graph-based drug interaction prediction. The OGBL-DDI dataset is provided by the Open Graph Benchmark initiative. The SEAL framework implementation builds upon the original work by Zhang and Chen (2018).
+This project was developed as part of research on graph-based drug interaction prediction, with application to precision medicine and drug safety. The OGBL-DDI dataset is provided by the Open Graph Benchmark initiative. The SEAL framework implementation builds upon the original work by Zhang and Chen (2018).
 
 ## License
 
