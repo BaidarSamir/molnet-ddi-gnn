@@ -1,0 +1,39 @@
+# Core Deep Learning (CPU version)
+torch
+torchvision
+torchaudio
+
+# PyTorch Geometric and dependencies
+torch-geometric
+torch-scatter
+torch-sparse
+torch-cluster
+torch-spline-conv
+
+# Graph Learning
+ogb
+networkx
+
+# Scientific Computing
+numpy
+scipy
+scikit-learn
+
+# Molecular Chemistry (for multi-modal learning)
+# rdkit  # Comment out if installation fails - optional for baseline
+
+# Visualization
+matplotlib
+seaborn
+plotly
+
+# Explainability
+# captum  # Comment out if needed - for GNNExplainer
+
+# Utilities
+tqdm
+pandas
+
+# Jupyter
+ipykernel
+ipywidgets

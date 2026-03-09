@@ -1,0 +1,49 @@
+# Virtual Environment
+ddi_gnn_env/
+venv/
+env/
+ENV/
+
+# Dataset files (large, regenerated automatically)
+dataset/
+dataset.txt
+*.pt
+*.gz
+
+# Training results and model checkpoints (generated during training)
+results/
+models/
+*.pth
+*.pkl
+
+# Temporary files
+cv_latex_entry.txt
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+
+# Logs
+*.log
+logs/
